@@ -1,27 +1,24 @@
-const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
+import { serverFetch } from "../core/server";
 
-export const getCompanyJobs = async (companyId, status) => {
-  const params = new URLSearchParams();
+export const getJobs = async () => {
+  const data = await serverFetch("/api/jobs");
+  return Array.isArray(data) ? data : [];
+};
 
-  if (companyId) {
-    params.append("companyId", companyId);
+export const getJobById = async (id) => {
+  if (!id) return null;
+  try {
+    return await serverFetch(`/api/jobs/${encodeURIComponent(id)}`);
+  } catch {
+    return null;
   }
-  if (status) {
-    params.append("status", status);
-  }
+};
 
-  const queryString = params.toString();
-  const url = queryString
-    ? `${baseUrl}/api/jobs?${queryString}`
-    : `${baseUrl}/api/jobs`;
+export const getCompanyJobs = async (companyId, status = "active") => {
+  if (!companyId) return [];
+  const query = new URLSearchParams({ companyId });
+  if (status) query.set("status", status);
 
-  const res = await fetch(url, {
-    cache: "no-store",
-  });
-
-  if (!res.ok) {
-    throw new Error(`Failed to fetch jobs (status ${res.status})`);
-  }
-
-  return res.json();
+  const data = await serverFetch(`/api/jobs?${query.toString()}`);
+  return Array.isArray(data) ? data : [];
 };
