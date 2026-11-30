@@ -1,8 +1,10 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import JobListingContainer from "@/components/jobs/JobListingContainer";
 import { getJobs } from "@/lib/api/jobs";
 
 async function JobsDataLoader() {
+  await connection();
   const jobs = await getJobs();
   return <JobListingContainer jobs={jobs} />;
 }

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getJobById } from "@/lib/api/jobs";
-
+import { connection } from "next/server";
 const CURRENCY_SYMBOLS = {
   USD: "$",
   EUR: "€",
@@ -55,7 +55,7 @@ const formatDeadline = (deadline) => {
 async function JobDetailsContent({ params }) {
   const { id } = await params;
   const job = await getJobById(id);
-
+  await connection();
   if (!job) {
     return (
       <div className="flex min-h-[65vh] flex-col items-center justify-center rounded-2xl border border-white/[0.06] bg-[#121215] px-6 py-16 text-center">
@@ -269,12 +269,12 @@ async function JobDetailsContent({ params }) {
             </div>
 
             {/* Apply CTA Button */}
-            <button
-              type="button"
-              className="mt-7 w-full cursor-pointer rounded-xl bg-[#9333EA] px-5 py-3 text-sm font-semibold text-white shadow-[0_0_24px_rgba(147,51,234,0.35)] transition-colors hover:bg-[#7E22CE]"
+            <Link
+              href={`/jobs/${id}/apply`}
+              className="mt-7 block w-full rounded-xl bg-[#9333EA] px-5 py-3 text-center text-sm font-semibold text-white shadow-[0_0_24px_rgba(147,51,234,0.35)] transition-colors hover:bg-[#7E22CE]"
             >
               Apply For This Job
-            </button>
+            </Link>
           </div>
         </aside>
       </div>

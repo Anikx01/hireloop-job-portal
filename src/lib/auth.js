@@ -16,9 +16,11 @@ export const auth = betterAuth({
     additionalFields: {
       role: {
         type: "string",
-        required: false,
         defaultValue: "seeker",
-        input: true,
+      },
+      plan: {
+        type: "string",
+        defaultValue: "seeker_free",
       },
     },
   },

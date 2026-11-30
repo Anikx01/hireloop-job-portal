@@ -1,295 +1,249 @@
 "use client";
-import { Description, Radio, RadioGroup } from "@heroui/react";
-import { useState } from "react";
+
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import {
-  Alert,
-  Button,
-  Card,
-  FieldError,
-  Form,
-  InputGroup,
-  Label,
-  Spinner,
-  TextField,
-} from "@heroui/react";
-import {
-  ArrowLeft,
-  Envelope,
-  Eye,
-  EyeSlash,
-  Lock,
-  Person,
-} from "@gravity-ui/icons";
+import { useRouter, useSearchParams } from "next/navigation";
+import { toast } from "@heroui/react";
 import { signUp } from "@/app/api/auth/[...all]/auth-client";
 
-export default function SignUpPage() {
+function SignupForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const rawRedirect = searchParams.get("redirect");
+  const redirectTo =
+    rawRedirect && rawRedirect.startsWith("/") ? rawRedirect : "/";
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState("seeker");
 
-  const [loading, setLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
+  const [isVisible, setIsVisible] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  async function handleSubmit(e) {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setErrorMessage("");
-    setSuccessMessage("");
+    setError("");
+    setIsLoading(true);
 
-    if (!name.trim() || !email.trim() || !password) {
-      setErrorMessage("Please fill in all fields.");
-      return;
-    }
-
-    if (password.length < 8) {
-      setErrorMessage("Password must be at least 8 characters long.");
-      return;
-    }
-
-    setLoading(true);
+    const plan = role === "seeker" ? "seeker_free" : "recruiter_free";
 
     try {
-      const { error } = await signUp.email({
-        name: name.trim(),
-        email: email.trim(),
+      const { error: authError } = await signUp.email({
+        name,
+        email,
         password,
         role,
-        callbackURL: "/",
+        plan,
+        callbackURL: redirectTo,
       });
 
-      if (error) {
-        setErrorMessage(
-          error.message || "Failed to create account. Please try again.",
-        );
+      if (authError) {
+        const message = authError.message || "Failed to create account";
+        setError(message);
+        toast.error(message);
         return;
       }
 
-      setSuccessMessage("Account created successfully! Redirecting...");
-      setName("");
-      setEmail("");
-      setPassword("");
-
-      setTimeout(() => {
-        router.push("/");
-        router.refresh();
-      }, 1200);
-    } catch {
-      setErrorMessage("Something went wrong. Please try again.");
+      toast.success("Account created successfully");
+      router.push(redirectTo);
+      router.refresh();
+    } catch (err) {
+      const message = err?.message || "Something went wrong. Please try again.";
+      setError(message);
+      toast.error(message);
     } finally {
-      setLoading(false);
+      setIsLoading(false);
     }
-  }
+  };
+
+  const inputBase =
+    "w-full rounded-xl border border-white/[0.08] bg-[#1A1A1F] px-4 py-3 text-sm text-zinc-100 placeholder-zinc-500 transition-colors focus:border-[#665DF5] focus:outline-none";
 
   return (
-    <main className="flex min-h-screen w-full items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md space-y-4">
-        {/* Go back & Home navigation */}
-        <div className="flex items-center justify-between">
-          <Button
-            type="button"
-            variant="ghost"
-            onPress={() => router.back()}
-            className="gap-2 px-2 text-sm"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Go back
-          </Button>
-
-          <Link
-            href="/"
-            className="text-sm text-muted transition-colors hover:text-foreground"
-          >
-            Back to Home
-          </Link>
+    <main className="flex min-h-screen w-full items-center justify-center bg-[#09090B] px-4 py-12 text-white">
+      <div className="w-full max-w-md rounded-2xl border border-white/[0.07] bg-[#121216] p-7 shadow-xl sm:p-8">
+        <div className="mb-6 text-center">
+          <h1 className="text-2xl font-bold tracking-tight text-white">
+            Create an Account
+          </h1>
+          <p className="mt-1.5 text-sm text-zinc-400">
+            Join HireLoop as a job seeker or recruiter
+          </p>
         </div>
 
-        <Card className="w-full p-2 sm:p-4">
-          <Card.Header className="space-y-1">
-            <Card.Title className="text-2xl font-bold tracking-tight">
-              Create an account
-            </Card.Title>
-            <Card.Description>
-              Enter your details below to create your account.
-            </Card.Description>
-          </Card.Header>
+        {error && (
+          <div className="mb-5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-300">
+            {error}
+          </div>
+        )}
 
-          <Card.Content className="space-y-5 pt-4">
-            {/* Error Message */}
-            {errorMessage && (
-              <Alert status="danger">
-                <Alert.Indicator />
-                <Alert.Content>
-                  <Alert.Title>Sign up failed</Alert.Title>
-                  <Alert.Description>{errorMessage}</Alert.Description>
-                </Alert.Content>
-              </Alert>
-            )}
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Full Name */}
+          <div>
+            <label
+              htmlFor="signup-name"
+              className="mb-1.5 block text-xs font-medium text-zinc-300"
+            >
+              Full Name
+            </label>
+            <input
+              id="signup-name"
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="John Doe"
+              className={inputBase}
+            />
+          </div>
 
-            {/* Success Message */}
-            {successMessage && (
-              <Alert status="success">
-                <Alert.Indicator />
-                <Alert.Content>
-                  <Alert.Title>Success</Alert.Title>
-                  <Alert.Description>{successMessage}</Alert.Description>
-                </Alert.Content>
-              </Alert>
-            )}
+          {/* Email */}
+          <div>
+            <label
+              htmlFor="signup-email"
+              className="mb-1.5 block text-xs font-medium text-zinc-300"
+            >
+              Email Address
+            </label>
+            <input
+              id="signup-email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              className={inputBase}
+            />
+          </div>
 
-            <Form onSubmit={handleSubmit} className="space-y-4">
-              {/* Name */}
-              <TextField
-                name="name"
-                isRequired
-                isDisabled={loading}
-                fullWidth
-                value={name}
-                onChange={setName}
-              >
-                <Label>Name</Label>
-                <InputGroup variant="secondary">
-                  <InputGroup.Prefix>
-                    <Person className="h-4 w-4 text-muted" />
-                  </InputGroup.Prefix>
-                  <InputGroup.Input
-                    type="text"
-                    placeholder="Enter your name"
-                    autoComplete="name"
-                  />
-                </InputGroup>
-                <FieldError />
-              </TextField>
-
-              {/* Email */}
-              <TextField
-                name="email"
-                type="email"
-                isRequired
-                isDisabled={loading}
-                fullWidth
-                value={email}
-                onChange={setEmail}
-              >
-                <Label>Email</Label>
-                <InputGroup variant="secondary">
-                  <InputGroup.Prefix>
-                    <Envelope className="h-4 w-4 text-muted" />
-                  </InputGroup.Prefix>
-                  <InputGroup.Input
-                    type="email"
-                    placeholder="you@example.com"
-                    autoComplete="email"
-                  />
-                </InputGroup>
-                <FieldError />
-              </TextField>
-
-              {/* Password */}
-              <TextField
-                name="password"
-                isRequired
-                isDisabled={loading}
-                fullWidth
+          {/* Password */}
+          <div>
+            <label
+              htmlFor="signup-password"
+              className="mb-1.5 block text-xs font-medium text-zinc-300"
+            >
+              Password
+            </label>
+            <div className="relative">
+              <input
+                id="signup-password"
+                type={isVisible ? "text" : "password"}
+                required
+                minLength={8}
                 value={password}
-                onChange={setPassword}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="At least 8 characters"
+                className={`${inputBase} pr-11`}
+              />
+              <button
+                type="button"
+                onClick={() => setIsVisible((prev) => !prev)}
+                aria-label={isVisible ? "Hide password" : "Show password"}
+                className="absolute top-1/2 right-3.5 -translate-y-1/2 cursor-pointer text-zinc-400 transition-colors hover:text-zinc-200"
               >
-                <Label>Password</Label>
-                <InputGroup variant="secondary">
-                  <InputGroup.Prefix>
-                    <Lock className="h-4 w-4 text-muted" />
-                  </InputGroup.Prefix>
-                  <InputGroup.Input
-                    type={showPassword ? "text" : "password"}
-                    placeholder="Minimum 8 characters"
-                    autoComplete="new-password"
-                    minLength={8}
-                  />
-                  <InputGroup.Suffix>
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((prev) => !prev)}
-                      aria-label={
-                        showPassword ? "Hide password" : "Show password"
-                      }
-                      className="cursor-pointer text-muted transition-colors hover:text-foreground"
-                    >
-                      {showPassword ? (
-                        <EyeSlash className="h-4 w-4" />
-                      ) : (
-                        <Eye className="h-4 w-4" />
-                      )}
-                    </button>
-                  </InputGroup.Suffix>
-                </InputGroup>
-                <FieldError />
-              </TextField>
-              {/* {Role Field} */}
-              <div className="flex flex-col gap-4">
-                <Label>Subscription plan</Label>
-                <RadioGroup
-                  defaultValue="seeker"
-                  name="role"
-                  orientation="horizontal"
-                  onChange={(value) => setRole(value)}
-                >
-                  <Radio value="seeker">
-                    <Radio.Content>
-                      <Radio.Control>
-                        <Radio.Indicator />
-                      </Radio.Control>
-                      Job Seeker
-                    </Radio.Content>
-                    <Description>For side projects</Description>
-                  </Radio>
-                  <Radio value="recruiter">
-                    <Radio.Content>
-                      <Radio.Control>
-                        <Radio.Indicator />
-                      </Radio.Control>
-                      Recruiter
-                    </Radio.Content>
-                    <Description>Advanced reporting</Description>
-                  </Radio>
-                </RadioGroup>
-              </div>
-              {/* Submit Button */}
-              <Button
-                type="submit"
-                variant="primary"
-                fullWidth
-                isPending={loading}
-                isDisabled={loading}
-                className="mt-2"
-              >
-                {({ isPending }) => (
-                  <>
-                    {isPending && <Spinner color="current" size="sm" />}
-                    {isPending ? "Creating account..." : "Sign Up"}
-                  </>
+                {isVisible ? (
+                  <svg
+                    className="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                    <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                    <line x1="2" x2="22" y1="2" y2="22" />
+                  </svg>
+                ) : (
+                  <svg
+                    className="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
                 )}
-              </Button>
-            </Form>
-          </Card.Content>
+              </button>
+            </div>
+          </div>
 
-          <Card.Footer className="justify-center pt-4">
-            <p className="text-sm text-muted">
-              Already have an account?{" "}
-              <Link
-                href="/auth/signin"
-                className="font-medium text-accent hover:underline"
+          {/* Account Role */}
+          <div>
+            <span className="mb-2 block text-xs font-medium text-zinc-300">
+              I want to
+            </span>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setRole("seeker")}
+                className={`cursor-pointer rounded-xl border px-4 py-3 text-left transition-all ${
+                  role === "seeker"
+                    ? "border-[#665DF5] bg-[#665DF5]/15 text-white"
+                    : "border-white/[0.08] bg-[#1A1A1F] text-zinc-400 hover:border-white/20"
+                }`}
               >
-                Sign in
-              </Link>
-            </p>
-          </Card.Footer>
-        </Card>
+                <p className="text-xs font-semibold">Find a Job</p>
+                <p className="mt-0.5 text-[11px] text-zinc-400">Job Seeker</p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setRole("recruiter")}
+                className={`cursor-pointer rounded-xl border px-4 py-3 text-left transition-all ${
+                  role === "recruiter"
+                    ? "border-[#665DF5] bg-[#665DF5]/15 text-white"
+                    : "border-white/[0.08] bg-[#1A1A1F] text-zinc-400 hover:border-white/20"
+                }`}
+              >
+                <p className="text-xs font-semibold">Hire Talent</p>
+                <p className="mt-0.5 text-[11px] text-zinc-400">Recruiter</p>
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="mt-2 h-12 w-full cursor-pointer rounded-xl bg-[#665DF5] text-sm font-semibold text-white transition-colors hover:bg-[#584EE8] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isLoading ? "Creating account..." : "Sign Up"}
+          </button>
+
+          {/* Navigation Option */}
+          <div className="mt-2 border-t border-zinc-800 pt-4 text-center text-sm text-zinc-400">
+            Already have an account?{" "}
+            <Link
+              href={`/auth/signin?redirect=${encodeURIComponent(redirectTo)}`}
+              className="cursor-pointer text-sm font-medium text-blue-400 hover:text-blue-300"
+            >
+              Sign in instead
+            </Link>
+          </div>
+        </form>
       </div>
     </main>
+  );
+}
+
+export default function SignupPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-[#09090B] text-sm text-zinc-400">
+          Loading sign up...
+        </div>
+      }
+    >
+      <SignupForm />
+    </Suspense>
   );
 }

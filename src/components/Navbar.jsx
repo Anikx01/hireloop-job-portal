@@ -8,7 +8,7 @@ import { signOut, useSession } from "@/app/api/auth/[...all]/auth-client";
 const navLinks = [
   { name: "Browse Jobs", href: "/jobs" },
   { name: "Company", href: "/company" },
-  { name: "Pricing", href: "/pricing" },
+  { name: "Pricing", href: "/plans" },
 ];
 
 function Navbar() {
